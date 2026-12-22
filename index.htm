@@ -1,0 +1,2231 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UNASAM - Generador de Cuestionarios Likert</title>
+
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+<style>
+:root {
+    --azul:#17365d;
+    --azul2:#2563eb;
+    --fondo:#f1f5f9;
+    --borde:#dbe3ee;
+    --verde:#15803d;
+    --rojo:#dc2626;
+    --naranja:#d97706;
+    --texto:#1e293b;
+}
+
+* { box-sizing:border-box; }
+
+body {
+    margin:0;
+    padding:20px;
+    background:var(--fondo);
+    color:var(--texto);
+    font-family:Arial,sans-serif;
+}
+
+.container {
+    max-width:1250px;
+    margin:auto;
+    background:white;
+    padding:25px;
+    border-radius:12px;
+    box-shadow:0 4px 20px #0000000d;
+}
+
+header {
+    border-bottom:4px solid var(--azul);
+    padding-bottom:15px;
+}
+
+header h1 { color:var(--azul); }
+
+h2,h3 { color:var(--azul); }
+
+.subtitle { color:#64748b; line-height:1.6; }
+
+.tabs {
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+    margin:25px 0;
+}
+
+button {
+    background:var(--azul2);
+    color:white;
+    border:0;
+    padding:11px 16px;
+    border-radius:7px;
+    cursor:pointer;
+    font-weight:bold;
+    margin:3px;
+}
+
+button:hover { filter:brightness(.9); }
+button:disabled { opacity:.5; cursor:not-allowed; }
+
+.tab-button {
+    background:#e2e8f0;
+    color:var(--azul);
+}
+
+.tab-button.active {
+    background:var(--azul);
+    color:white;
+}
+
+.panel { display:none; }
+.panel.active { display:block; }
+
+.card {
+    background:#f8fafc;
+    border:1px solid var(--borde);
+    border-radius:9px;
+    padding:20px;
+    margin:18px 0;
+}
+
+.grid {
+    display:grid;
+    grid-template-columns:repeat(2,1fr);
+    gap:15px;
+}
+
+.grid3 {
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:12px;
+}
+
+label {
+    display:block;
+    font-weight:bold;
+    margin-top:12px;
+}
+
+input,select,textarea {
+    width:100%;
+    padding:11px;
+    border:1px solid #cbd5e1;
+    border-radius:6px;
+    margin:7px 0 12px;
+    font-size:14px;
+    background:white;
+}
+
+textarea { resize:vertical; }
+
+table {
+    width:100%;
+    border-collapse:collapse;
+    margin:15px 0;
+    font-size:13px;
+}
+
+th,td {
+    border:1px solid var(--borde);
+    padding:10px;
+    text-align:left;
+}
+
+th {
+    background:#eaf1fa;
+    color:var(--azul);
+}
+
+.table-wrap { overflow-x:auto; }
+
+.stat {
+    background:#eff6ff;
+    padding:18px;
+    border-radius:8px;
+    text-align:center;
+}
+
+.stat strong {
+    display:block;
+    font-size:27px;
+    color:var(--azul);
+    margin-top:8px;
+}
+
+.stats {
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    gap:12px;
+    margin:20px 0;
+}
+
+.success {
+    background:#f0fdf4;
+    border-left:5px solid var(--verde);
+    padding:15px;
+    margin:12px 0;
+    border-radius:6px;
+}
+
+.warning {
+    background:#fffbeb;
+    border-left:5px solid var(--naranja);
+    padding:15px;
+    margin:12px 0;
+    border-radius:6px;
+}
+
+.error {
+    background:#fef2f2;
+    border-left:5px solid var(--rojo);
+    padding:15px;
+    margin:12px 0;
+    border-radius:6px;
+}
+
+.result {
+    background:white;
+    border:1px solid var(--borde);
+    border-left:5px solid var(--azul2);
+    border-radius:7px;
+    padding:16px;
+    margin:12px 0;
+}
+
+.muted {
+    font-size:12px;
+    color:#64748b;
+    line-height:1.6;
+}
+
+.hidden { display:none; }
+
+footer {
+    border-top:1px solid var(--borde);
+    margin-top:30px;
+    padding:15px;
+    text-align:center;
+    color:#64748b;
+    font-size:12px;
+}
+
+@media(max-width:750px) {
+    body { padding:8px; }
+    .container { padding:14px; }
+    .grid,.grid3 { grid-template-columns:1fr; }
+    .stats { grid-template-columns:repeat(2,1fr); }
+}
+
+.emoji-scale{display:flex;gap:4px;flex-wrap:nowrap;justify-content:center}
+.emoji-btn{background:#fff;color:inherit;border:2px solid #cbd5e1;border-radius:50%;width:42px;height:42px;padding:0;margin:0;font-size:24px;line-height:1;cursor:pointer;filter:grayscale(1);opacity:.55;transition:transform .15s,opacity .15s,filter .15s}
+.emoji-btn:hover{transform:scale(1.25);opacity:1;filter:none}
+.emoji-btn.sel{filter:none;opacity:1;border-color:var(--azul2);background:#dbeafe;transform:scale(1.2);box-shadow:0 0 0 3px #2563eb33}
+.emoji-leyenda{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}
+.emoji-leyenda span{background:#eff6ff;border:1px solid var(--borde);border-radius:20px;padding:5px 12px;font-size:13px}
+button.secondary{background:#64748b}
+
+:root{--azul:#17365d}
+body{background:linear-gradient(135deg,#dbeafe,#fce7f3 50%,#fef9c3)!important}
+.container{border-top:8px solid transparent;border-image:linear-gradient(90deg,#ef4444,#f97316,#eab308,#22c55e,#2563eb,#8b5cf6) 1}
+header{border-bottom:0!important;background:linear-gradient(120deg,#17365d,#2563eb 60%,#8b5cf6);color:#fff;border-radius:12px;padding:22px 25px!important;text-align:center}
+header .marca{font-size:46px;font-weight:900;letter-spacing:8px;margin:0;color:#fff;text-shadow:0 3px 8px #0006}
+header h1{color:#fde68a!important;margin:6px 0}
+header .subtitle{color:#e0e7ff!important}
+.tab-button:nth-child(1){background:#fee2e2;color:#b91c1c}.tab-button:nth-child(2){background:#ffedd5;color:#c2410c}
+.tab-button:nth-child(3){background:#fef9c3;color:#a16207}.tab-button:nth-child(4){background:#dcfce7;color:#15803d}
+.tab-button:nth-child(5){background:#ede9fe;color:#6d28d9}
+.tab-button.active{color:#fff!important;transform:translateY(-2px);box-shadow:0 4px 10px #0003}
+.tab-button:nth-child(1).active{background:#ef4444}.tab-button:nth-child(2).active{background:#f97316}
+.tab-button:nth-child(3).active{background:#eab308}.tab-button:nth-child(4).active{background:#22c55e}
+.tab-button:nth-child(5).active{background:#8b5cf6}
+.card{background:linear-gradient(135deg,#f8fafc,#eef2ff);border-left:5px solid #8b5cf6}
+th{background:linear-gradient(90deg,#dbeafe,#fae8ff)!important}
+.stat{background:linear-gradient(135deg,#dbeafe,#fae8ff)!important}
+.emoji-btn{width:48px;height:48px;font-size:28px;filter:none!important;opacity:.7;border-color:var(--c)!important;background:color-mix(in srgb,var(--c) 15%,white)!important}
+.emoji-btn:hover{opacity:1;transform:scale(1.3)}
+.emoji-btn.sel{opacity:1;background:var(--c)!important;box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 40%,transparent)!important;transform:scale(1.25)}
+header{text-align:center}
+header .marca{font:bold 24px Georgia,serif;color:var(--azul);letter-spacing:1px;margin:0}
+header .facultad{font-size:17px;font-weight:bold;color:#8e1f52;margin:6px 0 0}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<header>
+    <p class="marca">UNIVERSIDAD SANTIAGO ANTÚNEZ DE MAYOLO</p>
+    <p class="facultad">Facultad de Administración y Turismo</p>
+    <h1>Generador de Cuestionarios Likert</h1>
+    <p class="subtitle">
+        Diseño de instrumentos, cálculo de muestra y análisis estadístico.
+    </p>
+</header>
+
+<nav class="tabs">
+    <button class="tab-button active" data-tab="diseno">1. Diseñar instrumento</button>
+    <button class="tab-button" data-tab="muestra">2. Tamaño de muestra</button>
+    <button class="tab-button" data-tab="respuestas">3. Respuestas</button>
+    <button class="tab-button" data-tab="analisis">4. Análisis estadístico</button>
+    <button class="tab-button" data-tab="validez">5. Validez</button>
+</nav>
+
+
+<!-- ================================= -->
+<!-- 1. DISEÑO DEL CUESTIONARIO -->
+<!-- ================================= -->
+
+<section id="diseno" class="panel active">
+
+<h2>Diseño del instrumento</h2>
+
+<div class="card">
+
+<label>Título de la investigación</label>
+<input id="titulo" placeholder="Ejemplo: Planificación financiera y nivel de ahorro">
+
+<label>Nombre de la variable 1</label>
+<input id="var1" value="Planificación financiera">
+
+<label>Nombre de la variable 2</label>
+<input id="var2" value="Nivel de ahorro">
+
+<div class="grid">
+    <div>
+        <label>Escala mínima</label>
+        <select id="escalaMin">
+            <option value="1">1</option>
+        </select>
+    </div>
+
+    <div>
+        <label>Escala máxima</label>
+        <select id="escalaMax">
+            <option value="3">3</option>
+            <option value="4">4</option>
+            <option value="5" selected>5</option>
+        </select>
+    </div>
+</div>
+
+<p class="muted">
+    Escala predeterminada: 1 = Totalmente en desacuerdo;
+    2 = En desacuerdo; 3 = Ni de acuerdo ni en desacuerdo;
+    4 = De acuerdo; 5 = Totalmente de acuerdo.
+</p>
+
+</div>
+
+<h3>Agregar preguntas al cuestionario</h3>
+
+<div class="card">
+
+<label>Variable</label>
+<select id="itemVariable">
+    <option value="V1">Variable 1</option>
+    <option value="V2">Variable 2</option>
+</select>
+
+<label>Dimensión</label>
+<input id="itemDimension" placeholder="Ejemplo: Control de gastos">
+
+<label>Indicador</label>
+<input id="itemIndicador" placeholder="Ejemplo: Registro de gastos">
+
+<label>Pregunta o afirmación</label>
+<textarea id="itemPregunta" rows="3"
+placeholder="Ejemplo: Registro mis gastos mensuales para controlar mi dinero."></textarea>
+
+<button onclick="agregarPregunta()">Agregar pregunta</button>
+
+</div>
+
+<h3>Preguntas registradas</h3>
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>Código</th>
+<th>Variable</th>
+<th>Dimensión</th>
+<th>Indicador</th>
+<th>Pregunta</th>
+<th>Acción</th>
+</tr>
+</thead>
+<tbody id="tablaPreguntas"></tbody>
+</table>
+</div>
+
+<button onclick="descargarCuestionario()">Descargar cuestionario CSV</button>
+
+<button class="secondary" onclick="imprimirCuestionario()">Imprimir cuestionario</button>
+
+<div class="warning">
+    <strong>Importante:</strong> cada pregunta debe medir un indicador
+    de la variable correspondiente. Evita preguntas ambiguas o que
+    incluyan dos ideas diferentes.
+</div>
+
+</section>
+
+
+<!-- ================================= -->
+<!-- 2. CÁLCULO DE MUESTRA -->
+<!-- ================================= -->
+
+<section id="muestra" class="panel">
+
+<h2>Calculadora del tamaño de muestra</h2>
+
+<p class="subtitle">
+Cálculo mediante la fórmula para población finita o infinita.
+</p>
+
+<div class="card">
+
+<label>Tipo de población</label>
+
+<select id="tipoPoblacion" onchange="cambiarPoblacion()">
+    <option value="finita">Población finita (conocida)</option>
+    <option value="infinita">Población infinita o desconocida</option>
+</select>
+
+<div id="campoN">
+<label>Tamaño de población (N)</label>
+<input type="number" id="poblacion" value="500" min="1">
+</div>
+
+<div class="grid">
+
+<div>
+<label>Nivel de confianza</label>
+<select id="confianza">
+    <option value="1.645">90% (Z = 1.645)</option>
+    <option value="1.96" selected>95% (Z = 1.96)</option>
+    <option value="2.576">99% (Z = 2.576)</option>
+</select>
+</div>
+
+<div>
+<label>Margen de error (%)</label>
+<input type="number" id="errorMuestra" value="5" min="0.1" max="50" step="0.1">
+</div>
+
+<div>
+<label>Proporción esperada (p %)</label>
+<input type="number" id="proporcion" value="50" min="1" max="99">
+</div>
+
+<div>
+<label>Complemento (q %)</label>
+<input type="number" id="complemento" value="50" readonly>
+</div>
+
+</div>
+
+<button onclick="calcularMuestra()">Calcular muestra</button>
+
+</div>
+
+<div id="resultadoMuestra"></div>
+
+<div class="warning">
+<strong>Nota:</strong> el cálculo supone muestreo aleatorio simple.
+La fórmula no corrige sesgos de selección ni sustituye la
+justificación metodológica del muestreo.
+</div>
+
+</section>
+
+
+<!-- ================================= -->
+<!-- 3. RESPUESTAS -->
+<!-- ================================= -->
+
+<section id="respuestas" class="panel">
+
+<h2>Registro e importación de respuestas</h2>
+
+<div class="card">
+
+<h3>Importar archivo Excel o CSV</h3>
+
+<input type="file" id="archivoRespuestas"
+accept=".xlsx,.xls,.csv">
+
+<button onclick="importarRespuestas()">Importar respuestas</button>
+
+<p class="muted">
+El archivo debe tener una columna por pregunta, utilizando
+los códigos P1, P2, P3, etc. Cada fila representa un participante.
+Los valores deben ser numéricos y corresponder a la escala definida.
+</p>
+
+</div>
+
+<div class="card">
+
+<h3>Ingreso manual de respuestas</h3>
+
+<label>Número de participantes que deseas crear</label>
+
+<input type="number" id="cantidadParticipantes" value="5" min="1" max="500">
+
+<button onclick="crearPlantilla()">Crear plantilla</button>
+
+<button class="secondary" onclick="limpiarRespuestas()">Limpiar respuestas</button>
+
+</div>
+
+<div id="leyendaEmojis" class="emoji-leyenda"></div>
+
+<div id="plantillaRespuestas"></div>
+
+<div id="estadoRespuestas" class="success">
+No se han cargado respuestas.
+</div>
+
+<button onclick="exportarRespuestas()">Descargar respuestas Excel</button>
+
+</section>
+
+
+<!-- ================================= -->
+<!-- 4. ANÁLISIS ESTADÍSTICO -->
+<!-- ================================= -->
+
+<section id="analisis" class="panel">
+
+<h2>Análisis estadístico de las respuestas</h2>
+
+<div class="warning">
+Para realizar el análisis debes haber importado o registrado
+las respuestas y tener preguntas en ambas variables.
+</div>
+
+<button onclick="analizarDatos()">Ejecutar análisis estadístico</button>
+
+<div id="resultadoAnalisis"></div>
+
+</section>
+
+
+<!-- ================================= -->
+<!-- 5. VALIDEZ -->
+<!-- ================================= -->
+
+<section id="validez" class="panel">
+
+<h2>Evaluación de validez de contenido</h2>
+
+<p class="subtitle">
+Registro de calificaciones de expertos para calcular el índice
+de validez de contenido por ítem (I-CVI) y promedio (S-CVI/Ave).
+</p>
+
+<div class="card">
+
+<label>Número de expertos</label>
+
+<input type="number" id="numeroExpertos" value="3" min="2" max="30">
+
+<label>Calificación mínima considerada favorable</label>
+
+<select id="limiteValidez">
+    <option value="3">3 o más (escala de 1 a 4)</option>
+    <option value="4">Solo 4 (escala de 1 a 4)</option>
+</select>
+
+<p class="muted">
+Ingresa las puntuaciones de cada experto para cada pregunta,
+separadas por comas. Por ejemplo: 4, 3, 4.
+</p>
+
+<div id="matrizExpertos"></div>
+
+<button onclick="crearMatrizExpertos()">Generar matriz</button>
+
+<button onclick="calcularValidez()">Calcular validez de contenido</button>
+
+</div>
+
+<div id="resultadoValidez"></div>
+
+<div class="warning">
+La validez de contenido por expertos no demuestra por sí sola
+la validez de constructo. Para esta última se necesitan
+evidencias adicionales, como análisis factorial y evaluación
+de cargas, AVE y validez discriminante.
+</div>
+
+</section>
+
+
+<footer>
+Generador de Cuestionarios Likert - Herramienta de apoyo académico.
+<br>
+Los análisis deben interpretarse considerando el diseño de investigación.
+</footer>
+
+</div>
+
+
+<script>
+
+/* =========================================
+   VARIABLES GENERALES
+========================================= */
+
+let preguntas = [];
+let respuestas = [];
+let resultadosEstadisticos = null;
+
+const $ = id => document.getElementById(id);
+
+
+/* =========================================
+   NAVEGACIÓN
+========================================= */
+
+document.querySelectorAll(".tab-button").forEach(btn => {
+
+    btn.addEventListener("click", function() {
+
+        document.querySelectorAll(".tab-button")
+            .forEach(b => b.classList.remove("active"));
+
+        document.querySelectorAll(".panel")
+            .forEach(p => p.classList.remove("active"));
+
+        this.classList.add("active");
+
+        $(this.dataset.tab).classList.add("active");
+
+        if(this.dataset.tab === "validez") {
+            crearMatrizExpertos();
+        }
+
+    });
+
+});
+
+
+/* =========================================
+   1. DISEÑO DEL INSTRUMENTO
+========================================= */
+
+function agregarPregunta() {
+
+    const variable = $("itemVariable").value;
+
+    const dimension = $("itemDimension").value.trim();
+
+    const indicador = $("itemIndicador").value.trim();
+
+    const pregunta = $("itemPregunta").value.trim();
+
+    if(!dimension || !indicador || !pregunta) {
+        alert("Completa dimensión, indicador y pregunta.");
+        return;
+    }
+
+    const codigo = "P" + (preguntas.length + 1);
+
+    preguntas.push({
+        codigo,
+        variable,
+        dimension,
+        indicador,
+        pregunta
+    });
+
+    $("itemDimension").value = "";
+    $("itemIndicador").value = "";
+    $("itemPregunta").value = "";
+
+    mostrarPreguntas();
+
+    crearMatrizExpertos();
+
+}
+
+
+function mostrarPreguntas() {
+
+    const tbody = $("tablaPreguntas");
+
+    tbody.replaceChildren();
+
+    preguntas.forEach((p,index) => {
+
+        const tr = document.createElement("tr");
+
+        [
+            p.codigo,
+            p.variable === "V1" ? $("var1").value : $("var2").value,
+            p.dimension,
+            p.indicador,
+            p.pregunta
+        ].forEach(valor => {
+
+            const td = document.createElement("td");
+            td.textContent = valor;
+            tr.appendChild(td);
+
+        });
+
+        const td = document.createElement("td");
+
+        const btn = document.createElement("button");
+
+        btn.textContent = "Eliminar";
+
+        btn.style.background = "#dc2626";
+
+        btn.onclick = () => eliminarPregunta(index);
+
+        td.appendChild(btn);
+
+        tr.appendChild(td);
+
+        tbody.appendChild(tr);
+
+    });
+
+}
+
+
+function eliminarPregunta(index) {
+
+    preguntas.splice(index,1);
+
+    /*
+      Renumerar los códigos después de eliminar.
+      También actualizamos los datos existentes.
+    */
+
+    preguntas.forEach((p,i) => {
+        p.codigo = "P" + (i+1);
+    });
+
+    respuestas = [];
+
+    mostrarPreguntas();
+
+    $("plantillaRespuestas").replaceChildren();
+
+    $("estadoRespuestas").textContent =
+        "Las preguntas cambiaron. Vuelve a importar o registrar las respuestas.";
+
+}
+
+
+function descargarCuestionario() {
+
+    if(!preguntas.length) {
+        alert("Primero agrega preguntas.");
+        return;
+    }
+
+    const filas = [
+        ["Código","Variable","Dimensión","Indicador","Pregunta"]
+    ];
+
+    preguntas.forEach(p => {
+
+        filas.push([
+            p.codigo,
+            p.variable === "V1" ? $("var1").value : $("var2").value,
+            p.dimension,
+            p.indicador,
+            p.pregunta
+        ]);
+
+    });
+
+    descargarCSV(filas,"Cuestionario_Likert.csv");
+
+}
+
+
+function imprimirCuestionario() {
+
+    if(!preguntas.length) {
+        alert("No hay preguntas para imprimir.");
+        return;
+    }
+
+    const ventana = window.open("","_blank");
+
+    if(!ventana) {
+        alert("Permite ventanas emergentes para imprimir.");
+        return;
+    }
+
+    let html = `
+    <html>
+    <head>
+    <title>Cuestionario Likert</title>
+    <style>
+    body{font-family:Arial;padding:30px}
+    table{width:100%;border-collapse:collapse}
+    td,th{border:1px solid #999;padding:8px}
+    th{background:#eee}
+    </style>
+    </head>
+    <body>
+    <h1 style="text-align:center;font-size:20px;color:#17365d;margin:0">UNIVERSIDAD SANTIAGO ANTÚNEZ DE MAYOLO</h1>
+    <p style="text-align:center;margin:4px 0">Facultad de Administración y Turismo</p>
+    <h2>${escaparHTML($("titulo").value || "Cuestionario de investigación")}</h2>
+    <p>Instrucciones: marque la carita que mejor represente su opinión.</p>
+    <p style="font-size:12px">${escalaActual().map(e=>e.cara+" "+e.valor+" = "+e.texto).join(" &nbsp;|&nbsp; ")}</p>
+    <table>
+    <tr><th>N°</th><th>Pregunta</th>${escalaActual().map(e=>`<th style="text-align:center">${e.cara}<br>${e.valor}</th>`).join("")}</tr>
+    `;
+
+    preguntas.forEach((p,i) => {
+
+        html += `<tr>
+        <td>${i+1}</td>
+        <td>${escaparHTML(p.pregunta)}</td>
+        ${escalaActual().map(()=>"<td style=\"text-align:center\">☐</td>").join("")}
+        </tr>`;
+
+    });
+
+    html += "</table></body></html>";
+
+    ventana.document.write(html);
+    ventana.document.close();
+    ventana.print();
+
+}
+
+
+/* =========================================
+   2. TAMAÑO DE MUESTRA
+========================================= */
+
+function cambiarPoblacion() {
+
+    $("campoN").style.display =
+        $("tipoPoblacion").value === "finita"
+        ? "block" : "none";
+
+}
+
+
+$("proporcion").addEventListener("input",function() {
+
+    const p = Number(this.value);
+
+    $("complemento").value =
+        Number.isFinite(p) ? 100-p : "";
+
+});
+
+
+function calcularMuestra() {
+
+    const finita = $("tipoPoblacion").value === "finita";
+
+    const N = Number($("poblacion").value);
+
+    const Z = Number($("confianza").value);
+
+    const E = Number($("errorMuestra").value)/100;
+
+    const p = Number($("proporcion").value)/100;
+
+    const q = 1-p;
+
+    if(finita && (!Number.isFinite(N) || N<=0)) {
+        alert("Ingresa una población válida.");
+        return;
+    }
+
+    if(!Number.isFinite(E) || E<=0 || E>=1) {
+        alert("El margen de error debe ser mayor que 0 y menor que 100%.");
+        return;
+    }
+
+    if(!Number.isFinite(p) || p<=0 || p>=1) {
+        alert("La proporción debe estar entre 1 y 99.");
+        return;
+    }
+
+    /*
+      Población infinita:
+      n = Z²pq / E²
+
+      Población finita:
+      n = NZ²pq / [E²(N-1)+Z²pq]
+    */
+
+    const numerador = Z*Z*p*q;
+
+    let n;
+
+    let formula;
+
+    if(finita) {
+
+        n = (N*numerador) /
+        (E*E*(N-1)+numerador);
+
+        formula =
+        "n = (N × Z² × p × q) / [E² × (N - 1) + Z² × p × q]";
+
+    } else {
+
+        n = numerador/(E*E);
+
+        formula = "n = (Z² × p × q) / E²";
+
+    }
+
+    const redondeado = Math.ceil(n);
+
+    $("resultadoMuestra").innerHTML = `
+    <div class="result">
+        <h3>Resultado del cálculo</h3>
+        <div class="stats">
+            <div class="stat">
+                Muestra calculada
+                <strong>${redondeado}</strong>
+            </div>
+            <div class="stat">
+                Resultado decimal
+                <strong>${n.toFixed(2)}</strong>
+            </div>
+        </div>
+        <p><strong>Fórmula utilizada:</strong> ${formula}</p>
+        <p><strong>N:</strong> ${finita ? N : "Población infinita/desconocida"}</p>
+        <p><strong>Z:</strong> ${Z}</p>
+        <p><strong>p:</strong> ${(p*100).toFixed(1)}%</p>
+        <p><strong>q:</strong> ${(q*100).toFixed(1)}%</p>
+        <p><strong>Error:</strong> ${(E*100).toFixed(2)}%</p>
+        <div class="success">
+            El tamaño de muestra mínimo estimado es
+            <strong>${redondeado} participantes</strong>.
+        </div>
+    </div>
+    `;
+
+}
+
+
+
+/* =========================================
+   ROSTROS EMOJI PARA LA ESCALA
+========================================= */
+
+const COLORES_ESCALA = {
+    3:["#ef4444","#eab308","#22c55e"],
+    4:["#ef4444","#f97316","#84cc16","#22c55e"],
+    5:["#ef4444","#f97316","#eab308","#84cc16","#22c55e"]
+};
+
+const CARAS = {
+    3:["😞","😐","😊"],
+    4:["😠","🙁","🙂","😄"],
+    5:["😡","🙁","😐","🙂","😍"],
+};
+
+const ETIQUETAS = {
+    3:["En desacuerdo","Neutral","De acuerdo"],
+    4:["Totalmente en desacuerdo","En desacuerdo","De acuerdo","Totalmente de acuerdo"],
+    5:["Totalmente en desacuerdo","En desacuerdo","Ni de acuerdo ni en desacuerdo","De acuerdo","Totalmente de acuerdo"]
+};
+
+function colorDe(v) {
+    const max = Number($("escalaMax").value);
+    return (COLORES_ESCALA[max] || COLORES_ESCALA[5])[v-1] || "#2563eb";
+}
+
+function escalaActual() {
+    const min = Number($("escalaMin").value);
+    const max = Number($("escalaMax").value);
+    const caras = CARAS[max] || CARAS[5];
+    const etiquetas = ETIQUETAS[max] || ETIQUETAS[5];
+    const items = [];
+    for(let n=min;n<=max;n++) {
+        items.push({valor:n, cara:caras[n-min], texto:etiquetas[n-min]});
+    }
+    return items;
+}
+
+function mostrarLeyenda() {
+    const cont = $("leyendaEmojis");
+    cont.replaceChildren();
+    escalaActual().forEach(e => {
+        const sp = document.createElement("span");
+        sp.textContent = e.cara + " " + e.valor + " = " + e.texto;
+        sp.style.background = colorDe(e.valor) + "22";
+        sp.style.borderColor = colorDe(e.valor);
+        cont.appendChild(sp);
+    });
+}
+
+function crearSelectorEmoji(valorInicial, alCambiar) {
+    const caja = document.createElement("div");
+    caja.className = "emoji-scale";
+    caja.setAttribute("role","radiogroup");
+    let actual = valorInicial;
+    const botones = [];
+    escalaActual().forEach(e => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "emoji-btn" + (actual === e.valor ? " sel" : "");
+        b.textContent = e.cara;
+        b.style.setProperty("--c", colorDe(e.valor));
+        b.title = e.valor + " - " + e.texto;
+        b.setAttribute("aria-label", e.valor + " - " + e.texto);
+        b.addEventListener("click", () => {
+            actual = (actual === e.valor) ? null : e.valor;
+            botones.forEach((x,k) => x.classList.toggle("sel", escalaActual()[k].valor === actual));
+            alCambiar(actual);
+        });
+        botones.push(b);
+        caja.appendChild(b);
+    });
+    return caja;
+}
+
+/* =========================================
+   3. REGISTRO DE RESPUESTAS
+========================================= */
+
+function validarConfiguracion() {
+
+    if(!preguntas.length) {
+        alert("Primero debes diseñar el cuestionario.");
+        return false;
+    }
+
+    return true;
+
+}
+
+
+function crearPlantilla() {
+
+    if(!validarConfiguracion()) return;
+
+    const cantidad = Number($("cantidadParticipantes").value);
+
+    if(!Number.isInteger(cantidad) || cantidad<1 || cantidad>500) {
+        alert("Ingresa entre 1 y 500 participantes.");
+        return;
+    }
+
+    respuestas = Array.from({length:cantidad},() =>
+        Array(preguntas.length).fill(null)
+    );
+
+    mostrarPlantilla();
+
+}
+
+
+function mostrarPlantilla() {
+
+    const contenedor = $("plantillaRespuestas");
+
+    contenedor.replaceChildren();
+
+    if(!respuestas.length) return;
+
+    const aviso = document.createElement("p");
+
+    aviso.className = "muted";
+
+    aviso.textContent =
+        "Selecciona una respuesta de la escala para cada pregunta.";
+
+    contenedor.appendChild(aviso);
+
+    const wrap = document.createElement("div");
+
+    wrap.className = "table-wrap";
+
+    const tabla = document.createElement("table");
+
+    const thead = document.createElement("thead");
+
+    const hr = document.createElement("tr");
+
+    ["Participante",...preguntas.map(p=>p.codigo)]
+        .forEach(texto => {
+
+            const th = document.createElement("th");
+            th.textContent = texto;
+            hr.appendChild(th);
+
+        });
+
+    thead.appendChild(hr);
+
+    const tbody = document.createElement("tbody");
+
+    mostrarLeyenda();
+
+    respuestas.forEach((fila,i) => {
+
+        const tr = document.createElement("tr");
+
+        const td = document.createElement("td");
+
+        td.textContent = "R" + (i+1);
+
+        tr.appendChild(td);
+
+        fila.forEach((valor,j) => {
+
+            const td = document.createElement("td");
+
+            td.style.textAlign = "center";
+
+            td.appendChild(crearSelectorEmoji(valor, nuevo => {
+                respuestas[i][j] = nuevo;
+                actualizarEstadoRespuestas();
+            }));
+
+            tr.appendChild(td);
+
+        });
+
+        tbody.appendChild(tr);
+
+    });
+
+    tabla.append(thead,tbody);
+
+    wrap.appendChild(tabla);
+
+    contenedor.appendChild(wrap);
+
+    actualizarEstadoRespuestas();
+
+}
+
+
+function actualizarEstadoRespuestas() {
+
+    const total = respuestas.length;
+
+    const completas = respuestas.filter(f =>
+        f.every(v => v!==null && Number.isFinite(v))
+    ).length;
+
+    $("estadoRespuestas").textContent =
+        `${total} participantes registrados. ${completas} respuestas completas.`;
+
+}
+
+
+function limpiarRespuestas() {
+
+    respuestas = [];
+
+    $("plantillaRespuestas").replaceChildren();
+
+    $("estadoRespuestas").textContent =
+        "Se han eliminado las respuestas registradas.";
+
+}
+
+
+/* =========================================
+   4. EXPORTAR E IMPORTAR CSV / EXCEL
+========================================= */
+
+function descargarCSV(filas,nombre) {
+
+    const contenido = filas.map(fila =>
+        fila.map(valor =>
+            '"' + String(valor ?? "").replace(/"/g,'""') + '"'
+        ).join(";")
+    ).join("\r\n");
+
+    const blob = new Blob(
+        ["\uFEFF"+contenido],
+        {type:"text/csv;charset=utf-8;"}
+    );
+
+    descargarBlob(blob,nombre);
+
+}
+
+
+function descargarBlob(blob,nombre) {
+
+    const url = URL.createObjectURL(blob);
+
+    const a = document.createElement("a");
+
+    a.href = url;
+    a.download = nombre;
+
+    a.click();
+
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+
+}
+
+
+function exportarRespuestas() {
+
+    if(!respuestas.length) {
+        alert("No hay respuestas para exportar.");
+        return;
+    }
+
+    const filas = [
+        preguntas.map(p=>p.codigo)
+    ];
+
+    respuestas.forEach(fila=>filas.push(fila));
+
+    if(window.XLSX) {
+
+        const ws = XLSX.utils.aoa_to_sheet(filas);
+
+        const wb = XLSX.utils.book_new();
+
+        XLSX.utils.book_append_sheet(wb,ws,"Respuestas");
+
+        XLSX.writeFile(wb,"Respuestas_Likert.xlsx");
+
+    } else {
+
+        descargarCSV(filas,"Respuestas_Likert.csv");
+
+    }
+
+}
+
+
+async function importarRespuestas() {
+
+    if(!validarConfiguracion()) return;
+
+    const archivo = $("archivoRespuestas").files[0];
+
+    if(!archivo) {
+        alert("Selecciona un archivo.");
+        return;
+    }
+
+    try {
+
+        let filas;
+
+        const extension = archivo.name.split(".").pop().toLowerCase();
+
+        if(extension === "csv") {
+
+            const texto = await archivo.text();
+
+            filas = analizarCSV(texto);
+
+        } else {
+
+            if(!window.XLSX) {
+                throw new Error("No se pudo cargar la librería Excel.");
+            }
+
+            const buffer = await archivo.arrayBuffer();
+
+            const wb = XLSX.read(buffer,{type:"array"});
+
+            const ws = wb.Sheets[wb.SheetNames[0]];
+
+            filas = XLSX.utils.sheet_to_json(ws,{
+                header:1,
+                defval:""
+            });
+
+        }
+
+        if(filas.length<2) {
+            throw new Error("El archivo no contiene suficientes datos.");
+        }
+
+        const encabezados = filas[0].map(x=>String(x).trim());
+
+        const indices = preguntas.map(p =>
+            encabezados.indexOf(p.codigo)
+        );
+
+        if(indices.some(i=>i===-1)) {
+            throw new Error(
+                "No se encontraron todas las columnas requeridas: "+
+                preguntas.map(p=>p.codigo).join(", ")
+            );
+        }
+
+        const min = Number($("escalaMin").value);
+        const max = Number($("escalaMax").value);
+
+        const nuevas = [];
+
+        for(let i=1;i<filas.length;i++) {
+
+            const fila = indices.map(j=> {
+
+                const valor = filas[i][j];
+
+                if(valor === "" || valor === null || valor === undefined) {
+                    return null;
+                }
+
+                const n = Number(valor);
+
+                if(!Number.isInteger(n) || n<min || n>max) {
+                    throw new Error(
+                        `Valor inválido en fila ${i+1}. Usa números enteros entre ${min} y ${max}.`
+                    );
+                }
+
+                return n;
+
+            });
+
+            if(fila.every(v=>v===null)) continue;
+
+            nuevas.push(fila);
+
+        }
+
+        if(!nuevas.length) {
+            throw new Error("No se encontraron respuestas válidas.");
+        }
+
+        respuestas = nuevas;
+
+        $("cantidadParticipantes").value = respuestas.length;
+
+        mostrarPlantilla();
+
+        alert("Se importaron "+respuestas.length+" participantes correctamente.");
+
+    } catch(error) {
+
+        alert("Error de importación: "+error.message);
+
+    }
+
+}
+
+
+/* Parser CSV compatible con comillas y separadores */
+
+function analizarCSV(texto) {
+
+    const filas = [];
+
+    let fila = [];
+    let campo = "";
+    let dentro = false;
+
+    for(let i=0;i<texto.length;i++) {
+
+        const c = texto[i];
+
+        if(c === '"') {
+
+            if(dentro && texto[i+1] === '"') {
+                campo += '"';
+                i++;
+            } else {
+                dentro = !dentro;
+            }
+
+        } else if(!dentro && (c===";" || c==="," || c==="\t")) {
+
+            fila.push(campo.trim());
+            campo = "";
+
+        } else if(!dentro && (c==="\n" || c==="\r")) {
+
+            if(c==="\r" && texto[i+1]==="\n") i++;
+
+            fila.push(campo.trim());
+
+            if(fila.some(v=>v!=="")) filas.push(fila);
+
+            fila=[];
+            campo="";
+
+        } else {
+
+            campo+=c;
+
+        }
+
+    }
+
+    fila.push(campo.trim());
+
+    if(fila.some(v=>v!=="")) filas.push(fila);
+
+    return filas;
+
+}
+
+
+/* =========================================
+   5. FUNCIONES ESTADÍSTICAS
+========================================= */
+
+function media(datos) {
+
+    if(!datos.length) return NaN;
+
+    return datos.reduce((a,b)=>a+b,0)/datos.length;
+
+}
+
+
+function varianza(datos) {
+
+    if(datos.length<2) return NaN;
+
+    const m=media(datos);
+
+    return datos.reduce((s,x)=>s+(x-m)**2,0)/(datos.length-1);
+
+}
+
+
+function desviacion(datos) {
+
+    return Math.sqrt(varianza(datos));
+
+}
+
+
+function correlacion(x,y) {
+
+    if(x.length!==y.length || x.length<3) return NaN;
+
+    const mx=media(x);
+    const my=media(y);
+
+    let num=0,dx=0,dy=0;
+
+    for(let i=0;i<x.length;i++) {
+
+        num+=(x[i]-mx)*(y[i]-my);
+
+        dx+=(x[i]-mx)**2;
+        dy+=(y[i]-my)**2;
+
+    }
+
+    if(dx===0 || dy===0) return NaN;
+
+    return num/Math.sqrt(dx*dy);
+
+}
+
+
+/* Rangos promedio para empates: Spearman */
+
+function rangos(datos) {
+
+    const orden=datos.map((v,i)=>({v,i}))
+        .sort((a,b)=>a.v-b.v);
+
+    const r=Array(datos.length);
+
+    let i=0;
+
+    while(i<orden.length) {
+
+        let j=i+1;
+
+        while(j<orden.length && orden[j].v===orden[i].v) j++;
+
+        const rango=((i+1)+j)/2;
+
+        for(let k=i;k<j;k++) r[orden[k].i]=rango;
+
+        i=j;
+
+    }
+
+    return r;
+
+}
+
+
+function spearman(x,y) {
+
+    return correlacion(rangos(x),rangos(y));
+
+}
+
+
+/* Función de distribución normal aproximada */
+
+function erf(x) {
+
+    const signo=x<0?-1:1;
+
+    x=Math.abs(x);
+
+    const t=1/(1+0.3275911*x);
+
+    const y=1-(((((1.061405429*t-1.453152027)*t)+
+    1.421413741)*t-0.284496736)*t+0.254829592)*
+    t*Math.exp(-x*x);
+
+    return signo*y;
+
+}
+
+
+function normalP(z) {
+
+    return 1-(1+erf(Math.abs(z)/Math.sqrt(2)))/2;
+
+}
+
+
+/*
+  Funciones de distribución beta incompleta.
+  Permiten calcular el valor p bilateral
+  aproximado de la prueba t de correlación.
+*/
+
+function logGamma(z) {
+
+    const coef=[
+        676.5203681218851,
+        -1259.1392167224028,
+        771.3234287776531,
+        -176.6150291621406,
+        12.507343278686905,
+        -0.13857109526572012,
+        9.984369578019572e-6,
+        1.5056327351493116e-7
+    ];
+
+    if(z<0.5) {
+        return Math.log(Math.PI)-
+        Math.log(Math.sin(Math.PI*z))-
+        logGamma(1-z);
+    }
+
+    z-=1;
+
+    let x=0.99999999999980993;
+
+    for(let i=0;i<coef.length;i++) {
+        x+=coef[i]/(z+i+1);
+    }
+
+    const t=z+7.5;
+
+    return 0.5*Math.log(2*Math.PI)+
+    (z+0.5)*Math.log(t)-t+Math.log(x);
+
+}
+
+
+function betaCF(a,b,x) {
+
+    const MAX=200;
+    const EPS=3e-12;
+    const FPMIN=1e-30;
+
+    const qab=a+b;
+    const qap=a+1;
+    const qam=a-1;
+
+    let c=1;
+    let d=1-qab*x/qap;
+
+    if(Math.abs(d)<FPMIN) d=FPMIN;
+
+    d=1/d;
+
+    let h=d;
+
+    for(let m=1;m<=MAX;m++) {
+
+        const m2=2*m;
+
+        let aa=m*(b-m)*x/
+        ((qam+m2)*(a+m2));
+
+        d=1+aa*d;
+        if(Math.abs(d)<FPMIN)d=FPMIN;
+
+        c=1+aa/c;
+        if(Math.abs(c)<FPMIN)c=FPMIN;
+
+        d=1/d;
+        h*=d*c;
+
+        aa=-(a+m)*(qab+m)*x/
+        ((a+m2)*(qap+m2));
+
+        d=1+aa*d;
+        if(Math.abs(d)<FPMIN)d=FPMIN;
+
+        c=1+aa/c;
+        if(Math.abs(c)<FPMIN)c=FPMIN;
+
+        d=1/d;
+
+        const del=d*c;
+
+        h*=del;
+
+        if(Math.abs(del-1)<EPS) break;
+
+    }
+
+    return h;
+
+}
+
+
+function betaI(x,a,b) {
+
+    if(x<=0)return 0;
+    if(x>=1)return 1;
+
+    const bt=Math.exp(
+        logGamma(a+b)-logGamma(a)-logGamma(b)+
+        a*Math.log(x)+b*Math.log1p(-x)
+    );
+
+    if(x<(a+1)/(a+b+2)) {
+
+        return bt*betaCF(a,b,x)/a;
+
+    }
+
+    return 1-bt*betaCF(b,a,1-x)/b;
+
+}
+
+
+function pCorrelacion(r,n) {
+
+    if(!Number.isFinite(r)||n<3) return NaN;
+
+    if(Math.abs(r)>=1) return 0;
+
+    const gl=n-2;
+
+    const t2=(r*r*gl)/(1-r*r);
+
+    const x=gl/(gl+t2);
+
+    return betaI(x,gl/2,0.5);
+
+}
+
+
+/* =========================================
+   6. ALFA DE CRONBACH
+========================================= */
+
+function alfaCronbach(matriz) {
+
+    if(!matriz.length || matriz.length<2) return NaN;
+
+    const k=matriz[0].length;
+
+    if(k<2) return NaN;
+
+    const columnas=Array.from({length:k},(_,j)=>
+        matriz.map(f=>f[j])
+    );
+
+    const sumaVarianzas=columnas.reduce(
+        (s,c)=>s+varianza(c),0
+    );
+
+    const totales=matriz.map(f=>
+        f.reduce((a,b)=>a+b,0)
+    );
+
+    const vt=varianza(totales);
+
+    if(!Number.isFinite(vt)||vt===0) return NaN;
+
+    return (k/(k-1))*(1-sumaVarianzas/vt);
+
+}
+
+
+/* =========================================
+   7. PREPARACIÓN DE DATOS
+========================================= */
+
+function matrizCompleta(indices) {
+
+    return respuestas.map(fila =>
+        indices.map(i=>fila[i])
+    ).filter(fila =>
+        fila.every(v=>v!==null && Number.isFinite(v))
+    );
+
+}
+
+
+function promediosParticipantes(indices) {
+
+    return matrizCompleta(indices).map(fila=>media(fila));
+
+}
+
+
+function indicesVariable(variable) {
+
+    return preguntas
+        .map((p,i)=>p.variable===variable?i:-1)
+        .filter(i=>i>=0);
+
+}
+
+
+function interpretarCorrelacion(r) {
+
+    if(!Number.isFinite(r)) return "No se puede interpretar.";
+
+    const a=Math.abs(r);
+
+    let fuerza;
+
+    if(a<0.10) fuerza="prácticamente nula";
+    else if(a<0.30) fuerza="débil";
+    else if(a<0.50) fuerza="moderada";
+    else if(a<0.70) fuerza="alta";
+    else if(a<0.90) fuerza="muy alta";
+    else fuerza="extremadamente alta";
+
+    return fuerza + (r>0
+        ? " y positiva."
+        : r<0 ? " y negativa." : ".");
+
+}
+
+
+/* =========================================
+   8. ANÁLISIS COMPLETO
+========================================= */
+
+function analizarDatos() {
+
+    const contenedor=$("resultadoAnalisis");
+
+    contenedor.replaceChildren();
+
+    if(!preguntas.length || !respuestas.length) {
+
+        alert("Primero diseña el cuestionario e ingresa respuestas.");
+
+        return;
+
+    }
+
+    const i1=indicesVariable("V1");
+    const i2=indicesVariable("V2");
+
+    if(i1.length<2 || i2.length<2) {
+
+        alert("Se necesitan al menos dos preguntas por variable para evaluar su confiabilidad.");
+
+        return;
+
+    }
+
+    const m1=matrizCompleta(i1);
+    const m2=matrizCompleta(i2);
+
+    const completos=m1.length;
+
+    if(completos<3 || m2.length<3) {
+
+        alert("Se necesitan al menos tres respuestas completas por variable.");
+
+        return;
+
+    }
+
+    /*
+      Para correlacionar variables se utilizan
+      participantes con datos completos en ambas.
+    */
+
+    const filasCompletas=respuestas.filter(fila=>
+        fila.every(v=>v!==null && Number.isFinite(v))
+    );
+
+    if(filasCompletas.length<3) {
+
+        alert("No hay suficientes participantes con cuestionarios completos para correlacionar las variables.");
+
+        return;
+
+    }
+
+    const x=filasCompletas.map(f=>
+        media(i1.map(i=>f[i]))
+    );
+
+    const y=filasCompletas.map(f=>
+        media(i2.map(i=>f[i]))
+    );
+
+    const pearson=correlacion(x,y);
+    const spearmanR=spearman(x,y);
+
+    const pPearson=pCorrelacion(pearson,x.length);
+    const pSpearman=pCorrelacion(spearmanR,x.length);
+
+    const alfa1=alfaCronbach(m1);
+    const alfa2=alfaCronbach(m2);
+
+    const alfaGeneral=alfaCronbach(
+        matrizCompleta(preguntas.map((p,i)=>i))
+    );
+
+    resultadosEstadisticos={
+        n:filasCompletas.length,
+        pearson,
+        spearman:spearmanR,
+        pPearson,
+        pSpearman,
+        alfa1,
+        alfa2,
+        alfaGeneral
+    };
+
+    const significancia=pPearson<0.05;
+
+    const hipotesis=significancia
+        ? "Se rechaza H0 y se encuentra evidencia estadística de asociación lineal."
+        : "No se rechaza H0. No existe evidencia estadística suficiente de asociación lineal.";
+
+    let html=`
+
+    <div class="stats">
+        <div class="stat">
+            Participantes completos
+            <strong>${filasCompletas.length}</strong>
+        </div>
+        <div class="stat">
+            Pearson
+            <strong>${formato(pearson)}</strong>
+        </div>
+        <div class="stat">
+            Spearman
+            <strong>${formato(spearmanR)}</strong>
+        </div>
+        <div class="stat">
+            Alfa general
+            <strong>${formato(alfaGeneral)}</strong>
+        </div>
+    </div>
+
+    <div class="result">
+        <h3>1. Correlación de Pearson</h3>
+        <p>Coeficiente r: <strong>${formato(pearson)}</strong></p>
+        <p>Significancia bilateral p: <strong>${formato(pPearson,4)}</strong></p>
+        <p>Interpretación: ${interpretarCorrelacion(pearson)}</p>
+    </div>
+
+    <div class="result">
+        <h3>2. Correlación de Spearman</h3>
+        <p>Coeficiente rho: <strong>${formato(spearmanR)}</strong></p>
+        <p>Significancia aproximada: <strong>${formato(pSpearman,4)}</strong></p>
+        <p>Interpretación: ${interpretarCorrelacion(spearmanR)}</p>
+    </div>
+
+    <div class="result">
+        <h3>3. Contrastación de hipótesis</h3>
+        <p><strong>H0:</strong> No existe correlación lineal entre las variables en la población.</p>
+        <p><strong>H1:</strong> Existe correlación lineal entre las variables en la población.</p>
+        <p>Nivel de significancia: 0.05</p>
+        <p>Valor p: ${formato(pPearson,4)}</p>
+        <div class="${significancia?'success':'warning'}">
+            ${hipotesis}
+        </div>
+        <p class="muted">
+        La prueba presentada es bilateral. La significancia estadística
+        no demuestra causalidad.
+        </p>
+    </div>
+
+    <div class="result">
+        <h3>4. Confiabilidad: Alfa de Cronbach</h3>
+        <table>
+        <tr><th>Variable</th><th>Alfa</th><th>Interpretación orientativa</th></tr>
+        <tr><td>${escaparHTML($("var1").value)}</td>
+        <td>${formato(alfa1)}</td>
+        <td>${interpretarAlfa(alfa1)}</td></tr>
+        <tr><td>${escaparHTML($("var2").value)}</td>
+        <td>${formato(alfa2)}</td>
+        <td>${interpretarAlfa(alfa2)}</td></tr>
+        <tr><td>Instrumento completo</td>
+        <td>${formato(alfaGeneral)}</td>
+        <td>${interpretarAlfa(alfaGeneral)}</td></tr>
+        </table>
+        <p class="muted">
+        Como orientación, valores de 0.70 o superiores suelen considerarse
+        aceptables en numerosos contextos. La interpretación depende
+        del propósito, dimensionalidad y características del instrumento.
+        </p>
+    </div>
+
+    <div class="result">
+        <h3>5. Estadística descriptiva</h3>
+        ${tablaDescriptiva()}
+    </div>
+
+    <div class="result">
+        <h3>6. Validez interna: correlación ítem-total corregida</h3>
+        ${tablaItemTotal()}
+        <p class="muted">
+        Se calcula la correlación de cada pregunta con el total de
+        las demás preguntas de su variable. Es un indicador diagnóstico,
+        no una prueba definitiva de validez de constructo.
+        </p>
+    </div>
+
+    `;
+
+    contenedor.innerHTML=html;
+
+}
+
+
+function formato(n,d=3) {
+
+    return Number.isFinite(n)?n.toFixed(d):"No calculable";
+
+}
+
+
+function interpretarAlfa(a) {
+
+    if(!Number.isFinite(a)) return "No calculable";
+
+    if(a>=0.90) return "Muy alta; revisar posible redundancia.";
+
+    if(a>=0.80) return "Buena.";
+
+    if(a>=0.70) return "Aceptable como orientación.";
+
+    if(a>=0.60) return "Cuestionable; requiere revisión.";
+
+    return "Baja; revisar los ítems.";
+
+}
+
+
+function tablaDescriptiva() {
+
+    let html=`
+    <div class="table-wrap">
+    <table>
+    <tr>
+    <th>Variable</th>
+    <th>N</th>
+    <th>Media</th>
+    <th>Desviación estándar</th>
+    <th>Mínimo</th>
+    <th>Máximo</th>
+    </tr>`;
+
+    ["V1","V2"].forEach(v=>{
+
+        const valores=promediosParticipantes(indicesVariable(v));
+
+        html+=`
+        <tr>
+        <td>${escaparHTML(v==="V1"?$("var1").value:$("var2").value)}</td>
+        <td>${valores.length}</td>
+        <td>${formato(media(valores))}</td>
+        <td>${formato(desviacion(valores))}</td>
+        <td>${valores.length?Math.min(...valores):"-"}</td>
+        <td>${valores.length?Math.max(...valores):"-"}</td>
+        </tr>`;
+
+    });
+
+    return html+"</table></div>";
+
+}
+
+
+function tablaItemTotal() {
+
+    let html=`
+    <div class="table-wrap">
+    <table>
+    <tr><th>Pregunta</th><th>Variable</th><th>Correlación corregida</th><th>Resultado</th></tr>`;
+
+    preguntas.forEach((p,index)=>{
+
+        const inds=indicesVariable(p.variable);
+
+        const matriz=matrizCompleta(inds);
+
+        const posicion=inds.indexOf(index);
+
+        const restantes=inds.filter(i=>i!==index);
+
+        const datosItem=matriz.map(f=>f[posicion]);
+
+        const totalRestante=matriz.map(f=>
+            media(restantes.map(i=>f[inds.indexOf(i)]))
+        );
+
+        const r=correlacion(datosItem,totalRestante);
+
+        let interpretacion="Revisar";
+
+        if(Number.isFinite(r) && r>=0.30) {
+            interpretacion="Asociación positiva adecuada como indicador";
+        } else if(Number.isFinite(r) && r<0) {
+            interpretacion="Posible ítem inverso o problema de codificación";
+        }
+
+        html+=`
+        <tr>
+        <td>${p.codigo}</td>
+        <td>${p.variable}</td>
+        <td>${formato(r)}</td>
+        <td>${interpretacion}</td>
+        </tr>`;
+
+    });
+
+    return html+"</table></div>";
+
+}
+
+
+/* =========================================
+   9. VALIDEZ DE CONTENIDO
+========================================= */
+
+function crearMatrizExpertos() {
+
+    const contenedor=$("matrizExpertos");
+
+    if(!preguntas.length) {
+
+        contenedor.innerHTML=
+        "<p class='muted'>Primero registra las preguntas.</p>";
+
+        return;
+
+    }
+
+    const expertos=Math.max(2,Math.min(30,
+        Number($("numeroExpertos").value)||3
+    ));
+
+    let html=`
+    <div class="table-wrap">
+    <table>
+    <tr>
+    <th>Pregunta</th>
+    <th>Calificaciones de expertos (1 a 4)</th>
+    </tr>`;
+
+    preguntas.forEach(p=>{
+
+        html+=`
+        <tr>
+        <td>${p.codigo}</td>
+        <td>
+        <input
+        type="text"
+        class="calificacionExperto"
+        data-codigo="${p.codigo}"
+        placeholder="${Array(expertos).fill("4").join(", ")}"
+        >
+        </td>
+        </tr>`;
+
+    });
+
+    html+="</table></div>";
+
+    contenedor.innerHTML=html;
+
+}
+
+
+function calcularValidez() {
+
+    if(!preguntas.length) {
+        alert("Registra primero las preguntas.");
+        return;
+    }
+
+    const expertos=Number($("numeroExpertos").value);
+
+    const limite=Number($("limiteValidez").value);
+
+    const entradas=[
+        ...document.querySelectorAll(".calificacionExperto")
+    ];
+
+    let resultados=[];
+
+    let suma=0;
+
+    for(const entrada of entradas) {
+
+        const valores=entrada.value
+            .split(/[,\s;]+/)
+            .filter(Boolean)
+            .map(Number);
+
+        if(valores.length!==expertos ||
+           valores.some(v=>!Number.isInteger(v)||v<1||v>4)) {
+
+            alert(
+                `La pregunta ${entrada.dataset.codigo} debe tener exactamente ${expertos} calificaciones enteras de 1 a 4.`
+            );
+
+            return;
+
+        }
+
+        const favorables=valores.filter(v=>v>=limite).length;
+
+        const icvi=favorables/expertos;
+
+        suma+=icvi;
+
+        resultados.push({
+            codigo:entrada.dataset.codigo,
+            valores,
+            icvi
+        });
+
+    }
+
+    const promedio=suma/resultados.length;
+
+    let html=`
+    <div class="result">
+    <h3>Resultados de validez de contenido</h3>
+    <div class="stats">
+        <div class="stat">
+            Expertos
+            <strong>${expertos}</strong>
+        </div>
+        <div class="stat">
+            I-CVI promedio
+            <strong>${promedio.toFixed(3)}</strong>
+        </div>
+    </div>
+    <div class="table-wrap">
+    <table>
+    <tr>
+    <th>Pregunta</th>
+    <th>Calificaciones</th>
+    <th>I-CVI</th>
+    </tr>`;
+
+    resultados.forEach(r=>{
+
+        html+=`
+        <tr>
+        <td>${r.codigo}</td>
+        <td>${r.valores.join(", ")}</td>
+        <td>${r.icvi.toFixed(3)}</td>
+        </tr>`;
+
+    });
+
+    html+=`
+    </table>
+    </div>
+    <p><strong>S-CVI/Ave:</strong> ${promedio.toFixed(3)}</p>
+    <p>
+    Interpretación: el promedio representa la proporción media
+    de expertos que consideraron favorables los ítems según
+    el umbral seleccionado.
+    </p>
+    <p class="muted">
+    Los criterios de aceptación deben definirse según el número
+    de expertos y el método de validación adoptado. Este índice
+    no sustituye la evaluación cualitativa de los especialistas.
+    </p>
+    </div>`;
+
+    $("resultadoValidez").innerHTML=html;
+
+}
+
+
+/* =========================================
+   10. FUNCIONES AUXILIARES
+========================================= */
+
+function escaparHTML(valor) {
+
+    return String(valor??"").replace(/[&<>"']/g,c=>({
+        "&":"&amp;",
+        "<":"&lt;",
+        ">":"&gt;",
+        '"':"&quot;",
+        "'":"&#39;"
+    })[c]);
+
+}
+
+
+/* =========================================
+   11. INICIALIZACIÓN
+========================================= */
+
+$("numeroExpertos").addEventListener("change",crearMatrizExpertos);
+
+$("escalaMax").addEventListener("change",()=>{
+
+    mostrarLeyenda();
+
+    if(respuestas.length) {
+
+        alert("Cambiaste la escala. Verifica y vuelve a registrar las respuestas.");
+
+        respuestas=[];
+
+        $("plantillaRespuestas").replaceChildren();
+
+    }
+
+});
+
+mostrarPreguntas();
+
+mostrarLeyenda();
+
+crearMatrizExpertos();
+
+</script>
+
+</body>
+</html>
